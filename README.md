@@ -1,394 +1,160 @@
 # SFileX
 
-### A TypeScript / Next.js file-sharing interface with resumable uploads, provider-backed discovery, and first-party share URLs.
-
 <p align="center">
-  <img src="./public/preview.png" alt="SFileX Preview" width="100%">
+  <img src="./docs/banner.png" alt="SFileX logo — upload, discover and share files" width="100%">
 </p>
 
 <p align="center">
   <strong>Upload. Discover. Share.</strong><br>
-  A clean, production-oriented web layer around SFile-style file hosting.
+  A clean, production-oriented TypeScript web layer around SFile-style file hosting — now with four guest upload providers behind one picker.
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Next.js-15.5.2-000000?style=for-the-badge&logo=next.js&logoColor=white">
-  <img src="https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript&logoColor=white">
-  <img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=111111">
-  <img src="https://img.shields.io/badge/Node.js-20+-339933?style=for-the-badge&logo=node.js&logoColor=white">
-  <img src="https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white">
-  <img src="https://img.shields.io/badge/Render-Ready-46E3B7?style=for-the-badge&logo=render&logoColor=111111">
+  <img src="https://img.shields.io/badge/Next.js-15.5.2-000000?style=for-the-badge&logo=next.js&logoColor=white" alt="Next.js 15.5.2">
+  <img src="https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript 5.9">
+  <img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=111111" alt="React 19">
+  <img src="https://img.shields.io/badge/Node.js-20+-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node.js 20+">
+  <img src="https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker ready">
+  <img src="https://img.shields.io/badge/Render-Ready-46E3B7?style=for-the-badge&logo=render&logoColor=111111" alt="Render ready">
 </p>
 
----
+<p align="center">
+  <a href="#api-reference"><strong>API docs</strong></a>
+  &nbsp;·&nbsp;
+  <a href="#installation"><strong>Self-host</strong></a>
+  &nbsp;·&nbsp;
+  <a href="#providers"><strong>Providers</strong></a>
+</p>
 
-## Overview
-
-SFileX is an independent TypeScript web application that provides a polished interface for:
-
-- guest file uploads
-- resumable chunked transfers
-- provider-side duplicate/hash checks
-- latest-file discovery
-- trending-file discovery
-- search
-- category browsing
-- public file pages
-- public user pages
-- API documentation
-- health monitoring
-- first-party custom share URLs
-
-The application acts as a web/API layer. Uploaded file contents are not intentionally stored by SFileX's default upload flow; the upstream provider remains the storage layer.
+> **Live demo:** none linked — the documented URL (`raihan07-sfileuploderapi.onrender.com`) returned 404 on `/` and `/api/health` when checked on 2026-12-01, so no Live Demo button is included until the service is confirmed live. Deploy it yourself with the [Render](#deploy-on-render) section below.
 
 > **Important:** SFileX is an independent client/wrapper and is not the official SFile website, SDK, or API.
 
 ---
 
+## Table of contents
+
+- [Preview](#preview)
+- [Features](#features)
+- [Providers](#providers)
+- [API reference](#api-reference)
+- [Custom share URLs](#custom-share-urls)
+- [Upload lifecycle](#upload-lifecycle)
+- [Architecture](#architecture)
+- [How the Sfile adapter works](#how-the-sfile-adapter-works)
+- [Installation](#installation)
+- [Deploy on Render](#deploy-on-render)
+- [Configuration](#configuration)
+- [Project structure](#project-structure)
+- [Security and abuse controls](#security-and-abuse-controls)
+- [Limitations](#limitations)
+- [Changelog](#changelog)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+- [License](#license)
+
+---
+
 ## Preview
 
-The repository includes a visual preview at:
+The repository includes a real preview at `public/preview.png` (also the Open Graph image in the app layout):
 
-```text
-/public/preview.png
-```
-
-The same preview is exposed as the Open Graph image by the Next.js application layout, making shared links present a richer social preview.
+<p align="center">
+  <img src="./public/preview.png" alt="SFileX preview" width="100%">
+</p>
 
 ---
 
-## Core Architecture
-
-```text
-                         ┌─────────────────────┐
-                         │      Browser        │
-                         │                     │
-                         │ Upload / Search /   │
-                         │ Browse / File Page  │
-                         └──────────┬──────────┘
-                                    │
-                                    ▼
-                         ┌─────────────────────┐
-                         │    Next.js App       │
-                         │     Router/API       │
-                         ├─────────────────────┤
-                         │ UI                  │
-                         │ Discovery Routes    │
-                         │ Upload Routes       │
-                         │ File Routes         │
-                         │ Custom Share Route  │
-                         └──────────┬──────────┘
-                                    │
-                                    ▼
-                         ┌─────────────────────┐
-                         │  SFileX Provider     │
-                         │      Adapter         │
-                         ├─────────────────────┤
-                         │ HTML parsing         │
-                         │ Upload forwarding    │
-                         │ Hash checks          │
-                         │ Chunk checks         │
-                         │ URL extraction      │
-                         └──────────┬──────────┘
-                                    │
-                                    ▼
-                         ┌─────────────────────┐
-                         │      SFile.co        │
-                         │  Provider / Storage   │
-                         └─────────────────────┘
-```
-
----
-
-## Feature Matrix
+## Features
 
 | Area | Capability |
 |---|---|
-| Upload | Guest upload |
-| Upload | Resumable chunk transfer |
-| Upload | 1 MB default chunks |
-| Upload | MD5/hash duplicate check |
+| Upload | Guest upload, no account |
+| Upload | Resumable chunk transfer (Sfile, 1 MB chunks, 3 at a time, 3 retries) |
+| Upload | MD5/hash duplicate check before uploading |
 | Upload | Provider chunk-existence check |
-| Upload | Retry-friendly upstream requests |
-| Upload | 250 MB guest limit (provider config) |
-| Upload | Allowed-extension + banned-word validation |
-| Discovery | Latest files |
-| Discovery | Trending files |
-| Discovery | Search |
-| Discovery | Categories (live page counts) |
+| Upload | 250 MB guest limit (provider config — the marketing copy says 100 MB) |
+| Upload | Allowed-extension + banned-word validation (provider rules) |
+| Upload | Single-shot guest uploads for UploadKon, tmpfiles, Catbox |
+| Discovery | Latest files, trending files, search, categories (live page counts) |
 | Discovery | Pagination (`?page=N`, provider totals) |
-| Profiles | User file listings (numeric id + `/files`) |
-| Files | Public file details |
-| Files | SHA-256, APK manifest, ZIP archive contents |
-| Files | Related files (10) |
+| Discovery | Public file pages, public user pages (numeric id) |
+| Files | SHA-256, APK manifest, ZIP archive contents, 10 related files |
 | Files | Report a file (provider form relay) |
 | Sharing | First-party `/f/:short` links |
-| Download | Provider download flow (`/api/download/:short`) |
-| API | JSON endpoints |
-| Operations | Health endpoint |
-| Deployment | Docker |
-| Deployment | Render-compatible |
-| UI | Responsive mobile/desktop |
-| UI | Open Graph preview |
-| Docs | Built-in API documentation |
+| Download | Provider download flow (`/api/download/:short`) — interstitial URL + countdown + direct/smartlink URLs |
+| API | JSON endpoints for every page the UI has |
+| Operations | Health endpoint, built-in API documentation (`/docs`) |
+| Deployment | Docker, Render-compatible |
+| UI | Responsive mobile/desktop, Open Graph preview |
 
 ---
 
-# Custom Share URL System
+## Providers
 
-One of the main SFileX features is the first-party share URL layer.
+v3.0.0 merges uploadkon.ir into the suite and adds two more guest upload mirrors, behind one provider picker in the uploader. Sfile discovery and the chunked Sfile upload are untouched.
 
-### Provider URL
+| Provider | Guest cap | Retention | Discovery | Verified 2026-11-30 |
+|---|---|---|---|---|
+| Sfile | 250 MB | No expiry stated for guest files | search/browse/file/user/report | yes (v2.0.0) |
+| UploadKon | 100 MB | 15 days | upload only | **no** — live upload returns nothing (see below) |
+| tmpfiles | 100 MB | 1 h default (expire 60–172800s) | upload only | yes — upload + direct `/dl/` download byte-identical |
+| Catbox | 200 MB | per provider policy | upload only | yes via real-browser web upload; API route per documented API |
 
-After an upload, the upstream provider can return:
+Provider registry: `GET /api/providers` returns all four with caps and verification notes (`src/lib/providers.ts`).
 
-```text
-https://sfile.co/EGwOyB1QPYH
-```
+UploadKon (Kleeja): `POST https://uploadkon.ir/` with `file` + `submitr=1` + `ajax=1`, `X-Requested-With: XMLHttpRequest`, 10 MB chunks for files over 10 MB, 25 guest extensions, max 25 files. From this VM the POST is blocked (security-system JSON + HTTP 500s); a real-browser check (3 attempts) reached 100/100 progress and then showed nothing in `#messages` — no link, no error. The adapter follows the verified client protocol and is flagged `unverified` in `GET /api/providers` and the UI.
 
-SFileX converts the provider URL into:
+tmpfiles preview pages mint a fresh `/dl/<token>/<id>/<name>` link per view; the server resolves it with retries (the preview GET throws transiently on flaky egress while the upload POST succeeds).
 
-```text
-https://raihan07-sfileuploderapi.onrender.com/f/EGwOyB1QPYH
-```
-
-The important part is that SFileX extracts the actual short identifier:
-
-```text
-EGwOyB1QPYH
-```
-
-It does **not** encode the entire provider URL.
-
-### Request flow
-
-```text
-Upload
-  │
-  ▼
-Provider response
-  │
-  └── https://sfile.co/EGwOyB1QPYH
-              │
-              ▼
-      extractShortId()
-              │
-              ▼
-          EGwOyB1QPYH
-              │
-              ▼
-      publicShareUrl()
-              │
-              ▼
-https://your-domain/f/EGwOyB1QPYH
-```
-
-Opening the custom link:
-
-```text
-GET /f/EGwOyB1QPYH
-```
-
-returns a redirect to:
-
-```text
-https://sfile.co/EGwOyB1QPYH
-```
-
-### Why this design?
-
-SFileX does not need to download the provider file and store another copy. The custom route works as a lightweight share/redirect layer.
+Not added, with reasons: file.io (old API retired 2025, per its own FAQ), 0x0.st (uploads disabled site-wide: "AI botnet spam"), pixeldrain (anonymous upload now needs an API key, 401).
 
 ---
 
-# Fixed Upload URL Pipeline
+## API reference
 
-The current upload pipeline uses three relevant modules:
+Base URL: your deployment, e.g. `http://localhost:3000`.
 
-```text
-src/lib/public-url.ts
-        │
-        ├── extractShortId()
-        ├── getPublicUrl()
-        └── publicShareUrl()
-                 │
-                 ▼
-src/app/api/upload/check/route.ts
-                 │
-                 ▼
-src/app/api/upload/chunk/route.ts
-```
+### Endpoints
 
-### `extractShortId()`
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/health` | Service + provider meta + timestamp. Deploy smoke check. |
+| `GET` | `/api/latest` | Recently discovered files, parsed from the provider's latest listing. |
+| `GET` | `/api/trending` | Trending/discovered files. |
+| `GET` | `/api/search?q=<query>` | Search. Takes exactly `q`. |
+| `GET` | `/api/category/<slug>` | Category listing. Slugs: `apk`, `config`, `document`, `image`, `other`. |
+| `GET` | `/api/categories` | The five live categories with live page counts. |
+| `GET` | `/api/file/<short>` | Full public record: size, MIME, uploader, date, downloads, SHA-256, description, APK manifest, ZIP contents, 10 related files. |
+| `GET` | `/api/download/<short>` | Provider download flow: interstitial URL, countdown seconds (usually 6–7), direct/smartlink URLs. |
+| `GET` | `/api/user/<numeric-id>` | User profile (level, total downloads, total uploads). |
+| `GET` | `/api/user/<numeric-id>/files?page=N` | User file listing. |
+| `POST` | `/api/report` | Report a file (relayed to Sfile's public report form). |
+| `POST` | `/api/upload/check` | Hash check: `{ hash, filename }` → duplicate or go-ahead. |
+| `POST` | `/api/upload/chunk` | One chunk (multipart). Default chunk size 1 MiB. |
+| `GET` | `/api/providers` | The four providers with caps and verification notes. |
+| `POST` | `/api/upload/provider` | Single-shot guest upload for UploadKon, tmpfiles, Catbox (multipart: `provider`, `file`, `expireSeconds?`). |
+| `GET` | `/f/<short>` | First-party share link — 302 to `https://sfile.co/<short>`. |
 
-Accepts a provider URL such as:
-
-```text
-https://sfile.co/EGwOyB1QPYH
-```
-
-and extracts:
-
-```text
-EGwOyB1QPYH
-```
-
-### `publicShareUrl()`
-
-Builds:
-
-```text
-https://raihan07-sfileuploderapi.onrender.com/f/EGwOyB1QPYH
-```
-
-### Invalid result that is now avoided
-
-The previous implementation could generate:
-
-```text
-/f/https%3A%2F%2Fsfile.co%2FEGwOyB1QPYH
-```
-
-which is invalid because `/f/:short` expects the SFile identifier, not the complete URL.
-
----
-
-# API Reference
-
-Base URL:
-
-```text
-https://raihan07-sfileuploderapi.onrender.com
-```
-
-## Health
-
-```http
-GET /api/health
-```
-
-Example:
+### `GET /api/health`
 
 ```bash
-curl https://raihan07-sfileuploderapi.onrender.com/api/health
+curl http://localhost:3000/api/health
 ```
 
----
-
-## Latest
-
-```http
-GET /api/latest
+```json
+{ "ok": true, "service": "SFileX", "provider": { "...": "…" }, "timestamp": "2026-12-01T12:00:00.000Z" }
 ```
 
-Returns recently discovered files parsed from the provider's latest listing.
+### `GET /api/search`, `/api/latest`, `/api/file/<short>`
 
----
-
-## Trending
-
-```http
-GET /api/trending
+```bash
+curl "http://localhost:3000/api/search?q=android"
+curl "http://localhost:3000/api/latest?page=2"
+curl "http://localhost:3000/api/file/EGwOyB1QPYH"
 ```
 
-Returns trending/discovered files.
-
----
-
-## Search
-
-```http
-GET /api/search?q=<query>
-```
-
-Example:
-
-```text
-/api/search?q=android
-```
-
----
-
-## Category
-
-```http
-GET /api/category/<slug>
-```
-
-Example:
-
-```text
-/api/category/apk
-```
-
----
-
-## File
-
-```http
-GET /api/file/<short>
-```
-
-Example:
-
-```text
-/api/file/EGwOyB1QPYH
-```
-
-Returns the full public record: size, MIME, uploader (numeric user id),
-upload date, download count, SHA-256, description, APK manifest fields,
-ZIP archive contents, and 10 related files.
-
----
-
-## Download flow
-
-```http
-GET /api/download/<short>
-```
-
-Returns the provider's real download flow: the interstitial URL, the
-countdown seconds (usually 6–7), and the direct/smartlink URLs. It does
-not stream file bytes — the final step on Sfile is ad-gated (first click
-opens the provider smartlink), so finish the download in your browser
-on the provider page.
-
----
-
-## User
-
-```http
-GET /api/user/<numeric-id>
-GET /api/user/<numeric-id>/files?page=N
-```
-
-User pages use the provider's numeric id — `/user/<username>` is a 404
-on Sfile. Example:
-
-```text
-/api/user/7112801723577425
-```
-
----
-
-## Categories
-
-```http
-GET /api/categories
-```
-
-Returns the five live categories (`apk`, `config`, `document`, `image`,
-`other`) with their live page counts.
-
----
-
-## Report a file
-
-```http
-POST /api/report
-```
-
-Body:
+### `POST /api/report`
 
 ```json
 {
@@ -399,132 +165,226 @@ Body:
 }
 ```
 
-Reasons: Copyright infringement, Malware / virus, Spam, Illegal content,
-Harassment / abuse, Other. The report is forwarded to Sfile's public
-report form for review.
+Reasons: Copyright infringement, Malware / virus, Spam, Illegal content, Harassment / abuse, Other. The report is forwarded to Sfile's public report form for review.
 
----
+### `POST /api/upload/check`
 
-## Upload Hash Check
-
-```http
-POST /api/upload/check
+```json
+{ "hash": "FILE_MD5_HASH", "filename": "example.zip" }
 ```
 
-Body:
+The route forwards the hash check to the provider and exposes the normalized share URL when the provider returns a recognizable file link. Duplicate responses: `409 { reason: "duplicate_hash", file_short }` and `2xx { status: "success", duplicate: true, file_name: "… (2).txt" }` (no `file_short`) — both map to `duplicate: true`.
+
+### `POST /api/upload/chunk`
+
+Multipart fields: `file`, `filename`, `fileHash`, `description`, `fileSize`, `chunkNumber`, `totalChunks`, `identifier`, `checkOnly`. Default chunk size 1 MiB. The route forwards chunks to the provider's resumable upload endpoint (`/upload/resume_v1_guest.php`).
+
+### `POST /api/upload/provider`
+
+```bash
+curl -F "provider=tmpfiles" -F "file=@photo.png" -F "expireSeconds=86400" http://localhost:3000/api/upload/provider
+```
 
 ```json
 {
-  "hash": "FILE_MD5_HASH",
-  "filename": "example.zip"
+  "ok": true,
+  "provider": "tmpfiles",
+  "shareUrl": "https://tmpfiles.org/dl/…",
+  "directUrl": "https://tmpfiles.org/dl/…",
+  "pageUrl": "https://tmpfiles.org/…",
+  "note": "Uploaded to tmpfiles — deleted after 1440 min."
 }
 ```
 
-The route forwards the hash check to the provider and exposes the normalized share URL when the provider returns a recognizable file link.
+`provider=sfile` is rejected here (`400`) — Sfile uses the chunked upload: `POST /api/upload/check` then `/api/upload/chunk`.
 
----
+### Status codes and errors
 
-## Upload Chunk
+| Status | Meaning |
+|---|---|
+| `200` | OK. |
+| `400` | Missing/invalid input (`provider is required`, `file is required`, unknown provider, Sfile sent to the single-shot route). |
+| `404` | Unknown short/user on the provider. Note: `/user/<username>` is a 404 on Sfile — user pages use the numeric id. |
+| `409` | Hash check: duplicate file (`duplicate_hash`). |
+| `502` | Upstream provider request failed. |
 
-```http
-POST /api/upload/chunk
+Error format:
+
+```json
+{ "ok": false, "error": "File exceeds the tmpfiles guest limit of 100 MB." }
 ```
 
-Multipart fields include:
-
-```text
-file
-filename
-fileHash
-description
-fileSize
-chunkNumber
-totalChunks
-identifier
-checkOnly
-```
-
-The default chunk size is:
-
-```text
-1 MiB
-```
-
-The route forwards chunks to the provider's resumable upload endpoint.
-
----
-
-## Custom Share
-
-```http
-GET /f/<short>
-```
-
-Example:
-
-```text
-https://raihan07-sfileuploderapi.onrender.com/f/EGwOyB1QPYH
-```
-
-Response behavior:
-
-```text
-302 → https://sfile.co/EGwOyB1QPYH
-```
-
----
-
-# Upload Lifecycle
-
-```text
-┌──────────────┐
-│ Select File  │
-└──────┬───────┘
-       ▼
-┌──────────────┐
-│ Calculate MD5│
-└──────┬───────┘
-       ▼
-┌─────────────────────┐
-│ /api/upload/check   │
-└─────────┬───────────┘
-          │
-     duplicate?
-       /     \
-     yes      no
-      │        │
-      │        ▼
-      │   Split into
-      │   1 MiB chunks
-      │        │
-      │        ▼
-      │   /api/upload/chunk
-      │        │
-      │        ▼
-      │   Provider upload
-      │        │
-      │        ▼
-      │   Extract short ID
-      │        │
-      └────────┴───────┐
-                       ▼
-             First-party share URL
-                       │
-                       ▼
-        /f/<provider-short-id>
-```
-
----
-
-# Environment Variables
-
-Copy:
+### cURL examples
 
 ```bash
-cp .env.example .env.local
+# Health, discovery
+curl http://localhost:3000/api/health
+curl http://localhost:3000/api/trending
+curl http://localhost:3000/api/categories
+curl "http://localhost:3000/api/category/apk?page=3"
+
+# File + download flow
+curl http://localhost:3000/api/file/EGwOyB1QPYH
+curl http://localhost:3000/api/download/EGwOyB1QPYH
+
+# Providers + single-shot upload
+curl http://localhost:3000/api/providers
+curl -F "provider=catbox" -F "file=@photo.png" http://localhost:3000/api/upload/provider
 ```
 
-Recommended production configuration:
+---
+
+## Custom share URLs
+
+One of the main SFileX features is the first-party share URL layer. After an upload, the upstream provider can return `https://sfile.co/EGwOyB1QPYH`. SFileX extracts the short identifier (`EGwOyB1QPYH` — it does **not** encode the entire provider URL) and serves it as `https://your-domain/f/EGwOyB1QPYH`, which 302-redirects to the provider URL.
+
+```text
+Upload
+  │
+  ▼
+Provider response → https://sfile.co/EGwOyB1QPYH
+  │
+  ▼
+extractShortId() → EGwOyB1QPYH
+  │
+  ▼
+publicShareUrl() → https://your-domain/f/EGwOyB1QPYH
+  │
+  ▼
+GET /f/EGwOyB1QPYH → 302 → https://sfile.co/EGwOyB1QPYH
+```
+
+Relevant modules: `src/lib/public-url.ts` (`extractShortId()`, `getPublicUrl()`, `publicShareUrl()`), `src/app/api/upload/check/route.ts`, `src/app/api/upload/chunk/route.ts`. SFileX does not download the provider file and store another copy — the custom route is a lightweight share/redirect layer.
+
+---
+
+## Upload lifecycle
+
+```text
+Select file → Calculate MD5 → POST /api/upload/check
+  → duplicate? yes → share URL immediately
+  → no → split into 1 MiB chunks → POST /api/upload/chunk
+  → provider upload → extract short ID → first-party share URL /f/<short>
+```
+
+---
+
+## Architecture
+
+```mermaid
+flowchart TD
+    Browser["Browser\nUpload / Search / Browse / File page"] --> Web["Next.js App Router\nUI + API routes + /f/:short"]
+    Web --> Sfile["src/lib/sfile-client.ts\nHTML parsing, upload forwarding,\nhash checks, chunk checks, URL extraction"]
+    Web --> Multi["Multiprovider clients\nuploadkon-client / tmpfiles-client /\ncatbox-client + providers registry"]
+    Sfile --> UpS["sfile.co\nProvider / Storage"]
+    Multi --> UpU["uploadkon.ir"]
+    Multi --> UpT["tmpfiles.org"]
+    Multi --> UpC["catbox.moe"]
+```
+
+The application acts as a web/API layer. Uploaded file contents are not intentionally stored by SFileX's default upload flow; the upstream provider remains the storage layer.
+
+---
+
+## How the Sfile adapter works
+
+v2.0.0 was rebuilt against the live sfile.co pages (logged-out probe, HTML + the home page's own upload JS), keeping the v1 UI unchanged.
+
+- **Listings** (`/latest`, `/trends`, `/category/<slug>`, `/search?q=`, `/user/<id>/files`): 25 cards/page on Latest/Category, 20 on Search. A card is the provider icon (`/icon/smallicon/<ext>.svg`), the filename link, and `"<size> • 30 Nov 2026"` — Trending cards also carry `• Download: N`; other listings do not. Pagination is `Page X of N` with `?page=N`. Live totals on the probe day: Latest 48,697 pages, Trends 7, APK 6,517, Config 23,264, Document 3,625, Image 477, Other 14,591. Search takes exactly `q` (no `keyword` fallback) and reports `"N results for …"`.
+- **File pages** (`/<11-char id>`): Indonesian labels, MIME + description, uploader link `/user/<numeric id>`, `Diunggah: 30 November 2026`, `Diunduh: N kali`, SHA-256, APK manifest (app, package, version, code, minimum Android/API), ZIP archive contents (file count, extracted size, first entries), 10 related files, share + report form.
+- **Download**: the file page has `#download[data-dw-url][data-wait-seconds]` (5–7s countdown, then the interstitial). The interstitial URL needs the file-page session cookies (`PHPSESSID` + `_v<fileId>`), otherwise it says "Expired Download Link". The interstitial exposes `data-direct-download` (`/download/<fileId>/<userId>/<hash>/<slug>?is=<hash>`) behind a smartlink ad click. A server-side GET of the direct URL just redirects to the file page (verified 3 ways), so SFileX returns the flow data instead of pretending to stream bytes.
+- **Users**: `/user/<numeric id>` only — `/user/<username>` is a 404. Profile shows level, total downloads, total uploads; files live at `/user/<id>/files`.
+- **Upload** (`window.uploadConfig` on the home page): Flow.js 2.14.1 + SparkMD5, endpoint `/upload/resume_v1_guest.php`, 1 MB chunks, `simultaneousUploads: 3`, `maxChunkRetries: 3`, `maxUploadBytes: 262144000` (**250 MB** — the marketing copy says 100 MB, the enforced config is 250 MB), ~100 allowed extensions and a banned-words list. Hash check is `POST intent=check-hash&file_hash&file_name` → `2xx {status:"success", file_name}` (name may be normalized), `409 {reason:"duplicate_hash", file_short}`, `403 {message, reset_upload}`, network errors fail open. Final chunk returns `{status:"success", share_url}`.
+- **Auth / money (not proxied)**: sign-up (`?act=do`, username 4–30 alphanumerics, Gmail/Outlook/Yahoo only, password 8–50, Turnstile + Google sign-in), sign-in (`mail` + `pass`), `/upload` redirects to sign-in when logged out, member payouts are public (DANA/ShopeePay). Sfile has run since Sep 2017 with ~1M files / 800k+ accounts.
+
+Bugs fixed from v1 (all caught by comparing the code against the live pages):
+
+- File detail parsed the wrong fields: uploader/date/downloads/description never matched (Indonesian labels), and the Download button fell back to the file page itself. All now parse from the real selectors.
+- `/api/user/<username>` always 404'd — now numeric-id based, with `/files` listing.
+- No pagination anywhere — now `?page=N` + totals on every listing.
+- Hash-check duplicate detection only handled the 409 shape — the provider also returns 2xx `{status:"success", duplicate:true, file_name:"… (2).txt"}` (with **no** file_short). Both shapes now map to `duplicate: true`.
+- Guest limit was 100 MB — now 250 MB from the provider config, with the allowed-extension and banned-word checks the live client enforces.
+- Chunk failures killed the upload — now retried up to 3 times.
+- MD5 loaded the whole file into memory — now streamed incrementally.
+- The provider error path silently returned fake demo files — demo data is now only served with `SFILE_DEMO=1` explicitly set.
+- The home hero and the dashboard showed invented numbers — both now show live data only. No `render.yaml` existed — added.
+
+### Operational notes
+
+SFileX parses provider HTML pages using Cheerio. Provider page structure can change independently of this application, so if the provider changes selectors, URLs, upload parameters, or response formats, the adapter in `src/lib/sfile-client.ts` may require maintenance. The upload layer is intentionally separated from the UI so provider-specific changes can be isolated.
+
+### API response philosophy
+
+The API routes expose a normalized application response while retaining the upstream payload where useful for debugging/integration. For example, upload responses can contain:
+
+```json
+{
+  "ok": true,
+  "completed": true,
+  "shareUrl": "https://your-domain.example/f/EGwOyB1QPYH",
+  "providerUrl": "https://sfile.co/EGwOyB1QPYH"
+}
+```
+
+The important public-facing value is `shareUrl`; the provider URL remains useful for diagnostics and upstream integration.
+
+---
+
+## Installation
+
+<details>
+<summary>Local setup</summary>
+
+Requirements: Node.js 20+, npm, Docker (optional).
+
+```bash
+npm install
+cp .env.example .env.local
+npm run dev      # http://localhost:3000
+```
+
+Production build:
+
+```bash
+npm run typecheck
+npm run build
+npm start
+```
+
+Docker:
+
+```bash
+docker build -t sfilex .
+docker run -p 3000:3000 -e PUBLIC_URL=https://your-domain.example sfilex
+```
+
+</details>
+
+---
+
+## Deploy on Render
+
+The repository includes a Dockerfile suitable for Render.
+
+| Setting | Value |
+|---|---|
+| Service | `sfilex` (from `render.yaml`) |
+| Runtime | Docker |
+| Health check | `GET /api/health` |
+| Port | `10000` |
+| Plan | Free |
+
+Set `PUBLIC_URL` to the Render public URL (or a custom domain — see below). Production checklist: Docker build, Next.js standalone output, Node runtime, public URL configured, provider URL configured, upload endpoint reachable, `/api/health` responding, `/f/<short>` redirect tested.
+
+### Custom domain
+
+The application cannot rename an `onrender.com` hostname from application code. If you attach `files.example.com` to your Render service, configure `PUBLIC_URL=https://files.example.com` — generated links then become `https://files.example.com/f/EGwOyB1QPYH`.
+
+---
+
+## Configuration
+
+Copy `.env.example` to `.env.local`. Recommended production configuration:
 
 ```env
 SFILE_BASE_URL=https://sfile.co
@@ -540,76 +400,46 @@ CORS_ORIGIN=*
 PUBLIC_URL=https://raihan07-sfileuploderapi.onrender.com
 ```
 
-### `PUBLIC_URL`
-
-This is the canonical public URL used to create custom share links.
-
-For example:
-
-```env
-PUBLIC_URL=https://raihan07-sfileuploderapi.onrender.com
-```
-
-produces:
-
-```text
-https://raihan07-sfileuploderapi.onrender.com/f/EGwOyB1QPYH
-```
-
-Do not add a trailing slash.
+| Variable | Default | Description |
+|---|---|---|
+| `PUBLIC_URL` | (none) | Canonical public URL used to build `/f/<short>` share links. No trailing slash. |
+| `SFILE_BASE_URL` | `https://sfile.co` | Provider base URL. |
+| `SFILE_UPLOAD_URL` | `https://sfile.co/upload/resume_v1_guest.php` | Resumable upload endpoint. |
+| `SFILE_MAX_BYTES` | `262144000` | Guest limit, 250 MB (from the provider config). |
+| `SFILE_CHUNK_SIZE` | `1048576` | Chunk size, 1 MiB. |
+| `SFILE_TIMEOUT_MS` | `30000` | Upstream timeout (ms). |
+| `SFILE_DEMO` | `0` | Demo mode (fake files). Only `1` serves demo data. |
 
 ---
 
-# Custom Domain
-
-The application cannot rename an `onrender.com` hostname from application code.
-
-If you attach:
-
-```text
-files.example.com
-```
-
-to your Render service, configure:
-
-```env
-PUBLIC_URL=https://files.example.com
-```
-
-Then generated links become:
-
-```text
-https://files.example.com/f/EGwOyB1QPYH
-```
-
----
-
-# Project Structure
+## Project structure
 
 ```text
 SFileX/
-│
 ├── public/
 │   ├── favicon.svg
 │   ├── icon.svg
 │   ├── logo-mark.svg
 │   ├── preview.png
 │   └── robots.txt
-│
 ├── src/
 │   ├── app/
 │   │   ├── api/
 │   │   │   ├── category/[slug]/
+│   │   │   ├── categories/
+│   │   │   ├── download/[short]/
 │   │   │   ├── file/[short]/
 │   │   │   ├── health/
 │   │   │   ├── latest/
+│   │   │   ├── providers/
+│   │   │   ├── report/
 │   │   │   ├── search/
 │   │   │   ├── trending/
 │   │   │   ├── upload/
 │   │   │   │   ├── check/
-│   │   │   │   └── chunk/
+│   │   │   │   ├── chunk/
+│   │   │   │   └── provider/
 │   │   │   └── user/[username]/
-│   │   │
 │   │   ├── category/[slug]/
 │   │   ├── dashboard/
 │   │   ├── docs/
@@ -622,22 +452,22 @@ SFileX/
 │   │   ├── globals.css
 │   │   ├── layout.tsx
 │   │   └── page.tsx
-│   │
 │   ├── components/
 │   │   ├── file-card.tsx
 │   │   ├── file-list.tsx
 │   │   ├── site-shell.tsx
 │   │   └── upload-panel.tsx
-│   │
 │   ├── lib/
 │   │   ├── api.ts
+│   │   ├── catbox-client.ts
 │   │   ├── demo-data.ts
 │   │   ├── format.ts
+│   │   ├── providers.ts
 │   │   ├── public-url.ts
-│   │   └── sfile-client.ts
-│   │
+│   │   ├── sfile-client.ts
+│   │   ├── tmpfiles-client.ts
+│   │   └── uploadkon-client.ts
 │   └── types/
-│
 ├── Dockerfile
 ├── docker-compose.yml
 ├── next.config.mjs
@@ -648,271 +478,22 @@ SFileX/
 
 ---
 
-# Installation
+## Security and abuse controls
 
-## Requirements
-
-- Node.js 20+
-- npm
-- Docker (optional)
-- A reachable SFile provider endpoint
-
-Install dependencies:
-
-```bash
-npm install
-```
-
-Create environment file:
-
-```bash
-cp .env.example .env.local
-```
-
-Start development:
-
-```bash
-npm run dev
-```
-
-Open:
-
-```text
-http://localhost:3000
-```
+SFileX is a provider-backed public upload interface. For a large public deployment, add an application-level abuse layer. Recommended production controls: request rate limiting, upload concurrency limits, file-size enforcement, MIME/type allowlists, malware scanning, abuse/report workflow, IP throttling, structured logs, request timeouts, upstream failure handling, provider Terms of Service review. The default implementation forwards upload data to the configured provider instead of maintaining a local object-storage copy.
 
 ---
 
-# Production Build
-
-Run the TypeScript check:
-
-```bash
-npm run typecheck
-```
-
-Build:
-
-```bash
-npm run build
-```
-
-Start:
-
-```bash
-npm start
-```
-
----
-
-# Docker
-
-Build:
-
-```bash
-docker build -t sfilex .
-```
-
-Run:
-
-```bash
-docker run \
-  -p 3000:3000 \
-  -e PUBLIC_URL=https://your-domain.example \
-  sfilex
-```
-
-The application is designed for standalone Next.js deployment.
-
----
-
-# Render Deployment
-
-The repository includes a Dockerfile suitable for Render.
-
-Recommended configuration:
-
-```text
-Runtime: Docker
-Port: 10000
-```
-
-Set:
-
-```env
-PUBLIC_URL=https://raihan07-sfileuploderapi.onrender.com
-```
-
-Render's public URL should be used as the value unless a custom domain is attached.
-
-### Production checklist
-
-```text
-[✓] Docker build
-[✓] Next.js standalone output
-[✓] Node runtime
-[✓] Public URL configured
-[✓] Provider URL configured
-[✓] Upload endpoint reachable
-[✓] /api/health responding
-[✓] /f/<short> redirect tested
-```
-
----
-
-# Security & Abuse Controls
-
-SFileX is a provider-backed public upload interface. For a large public deployment, add an application-level abuse layer.
-
-Recommended production controls:
-
-- request rate limiting
-- upload concurrency limits
-- file-size enforcement
-- MIME/type allowlists
-- malware scanning
-- abuse/report workflow
-- IP throttling
-- structured logs
-- request timeouts
-- upstream failure handling
-- provider Terms of Service review
-
-The default implementation forwards upload data to the configured provider instead of maintaining a local object-storage copy.
-
----
-
-# Design System
-
-The UI uses a restrained editorial interface with:
-
-- pill navigation
-- rounded cards
-- high-contrast typography
-- responsive layouts
-- compact metadata
-- explicit upload states
-- mobile-first interaction patterns
-- clean monochrome surfaces
-- lightweight motion
-- dedicated API documentation
-- Open Graph preview metadata
-
-The visual language is inspired by the supplied TempMail-style interface direction while maintaining an independent SFileX identity.
-
----
-
-# Browser / UX Flow
-
-### Upload
-
-```text
-Landing
-  ↓
-Upload panel
-  ↓
-File selection
-  ↓
-Hash calculation
-  ↓
-Duplicate check
-  ↓
-Chunk upload
-  ↓
-Provider response
-  ↓
-Custom share URL
-```
-
-### Discovery
-
-```text
-Latest
-Trending
-Search
-Category
-User
-   │
-   ▼
-File card
-   │
-   ▼
-File detail
-   │
-   ▼
-Share / Download
-```
-
----
-
-# Operational Notes
-
-SFileX parses provider HTML pages using Cheerio. Provider page structure can change independently of this application.
-
-Therefore:
-
-```text
-SFileX UI/API
-      │
-      │ parser assumptions
-      ▼
-Provider HTML
-```
-
-If the provider changes selectors, URLs, upload parameters, or response formats, the adapter in:
-
-```text
-src/lib/sfile-client.ts
-```
-
-may require maintenance.
-
-The upload layer is intentionally separated from the UI so provider-specific changes can be isolated.
-
----
-
-# API Response Philosophy
-
-The API routes expose a normalized application response while retaining the upstream payload where useful for debugging/integration.
-
-For example, upload responses can contain:
-
-```json
-{
-  "ok": true,
-  "completed": true,
-  "shareUrl": "https://your-domain.example/f/EGwOyB1QPYH",
-  "providerUrl": "https://sfile.co/EGwOyB1QPYH"
-}
-```
-
-The important public-facing value is:
-
-```text
-shareUrl
-```
-
-The provider URL remains useful for diagnostics and upstream integration.
-
----
-
-# Independent Project Notice
-
-SFileX is an independent software project.
-
-It should not be presented as:
-
-```text
-Official SFile
-Official Sfile.co SDK
-Official Sfile.co API
-```
-
-Provider behavior, limits, availability, policies, and page structures remain controlled by the upstream service.
-
----
-
-# Source & Provider References
+## Limitations
+
+- Direct file bytes cannot be streamed server-side (ad-gated — see the download section above); finish the download in your browser on the provider page.
+- Login-only areas (account uploads, earnings, member pages) are not proxied.
+- UploadKon live upload is unverified (see [Providers](#providers)).
+- Catbox's `/user/api.php` route is implemented from Catbox's documented API and not yet verified from this server — it should work on Render/normal egress (catbox.moe times out from this VM).
+- Provider page structure can change and the adapter in `src/lib/sfile-client.ts` is the one place that needs updating when it does.
+- SFileX is an independent project — it should not be presented as official SFile, the official Sfile.co SDK, or the official Sfile.co API. Provider behavior, limits, availability, policies, and page structures remain controlled by the upstream service.
+
+### Source and provider references
 
 - SFile homepage: https://sfile.co/
 - Search: https://sfile.co/search
@@ -921,86 +502,39 @@ Provider behavior, limits, availability, policies, and page structures remain co
 - Signup: https://sfile.co/signup
 - Privacy: https://sfile.co/privacy
 
-These references are included for provider context and integration awareness.
+---
+
+## Changelog
+
+### v3.0.0 — multiprovider: UploadKon + tmpfiles + Catbox (2026-11-30)
+
+See [Providers](#providers). New routes: `GET /api/providers`, `POST /api/upload/provider` (multipart: `provider`, `file`, `expireSeconds?` for tmpfiles). Sfile discovery/chunked upload untouched; UI/CSS unchanged apart from the provider pills.
+
+### v2.0.0 — live reverse engineering (2026-11-30)
+
+See [How the Sfile adapter works](#how-the-sfile-adapter-works). Rebuilt against the live sfile.co pages; v1 UI unchanged.
+
+### Unreleased
+
+Sileo toasts and gooey search tabs; README link fixes.
 
 ---
 
-# v2.0.0 — live reverse engineering (2026-11-30)
+## Roadmap
 
-v2.0.0 was rebuilt against the live sfile.co pages (logged-out probe,
-HTML + the home page's own upload JS), keeping the v1 UI unchanged.
-
-What the live site actually does:
-
-- **Listings** (`/latest`, `/trends`, `/category/<slug>`, `/search?q=`,
-  `/user/<id>/files`): 25 cards/page on Latest/Category, 20 on Search.
-  A card is the provider icon (`/icon/smallicon/<ext>.svg`), the
-  filename link, and `"<size> • 30 Nov 2026"` — Trending cards also
-  carry `• Download: N`; other listings do not.
-  Pagination is `Page X of N` with `?page=N`. Live totals on the probe
-  day: Latest 48,697 pages, Trends 7, APK 6,517, Config 23,264,
-  Document 3,625, Image 477, Other 14,591. Search takes exactly `q`
-  (no `keyword` fallback) and reports `"N results for …"`.
-- **File pages** (`/<11-char id>`): Indonesian labels, MIME + description,
-  uploader link `/user/<numeric id>`, `Diunggah: 30 November 2026`,
-  `Diunduh: N kali`, SHA-256, APK manifest (app, package, version, code,
-  minimum Android/API), ZIP archive contents (file count, extracted size,
-  first entries), 10 related files, share + report form.
-- **Download**: the file page has `#download[data-dw-url][data-wait-seconds]`
-  (5–7s countdown, then the interstitial). The interstitial URL needs the
-  file-page session cookies (`PHPSESSID` + `_v<fileId>`), otherwise it
-  says "Expired Download Link". The interstitial exposes
-  `data-direct-download` (`/download/<fileId>/<userId>/<hash>/<slug>?is=<hash>`)
-  behind a smartlink ad click. A server-side GET of the direct URL just
-  redirects to the file page (verified 3 ways), so SFileX returns the flow
-  data instead of pretending to stream bytes.
-- **Users**: `/user/<numeric id>` only — `/user/<username>` is a 404.
-  Profile shows level, total downloads, total uploads; files live at
-  `/user/<id>/files`.
-- **Upload** (`window.uploadConfig` on the home page): Flow.js 2.14.1 +
-  SparkMD5, endpoint `/upload/resume_v1_guest.php`, 1 MB chunks,
-  `simultaneousUploads: 3`, `maxChunkRetries: 3`,
-  `maxUploadBytes: 262144000` (**250 MB** — the marketing copy says
-  100 MB, the enforced config is 250 MB), ~100 allowed extensions and a
-  banned-words list. Hash check is
-  `POST intent=check-hash&file_hash&file_name` → `2xx {status:"success",
-  file_name}` (name may be normalized), `409 {reason:"duplicate_hash",
-  file_short}`, `403 {message, reset_upload}`, network errors fail open.
-  Final chunk returns `{status:"success", share_url}`.
-- **Auth / money (not proxied)**: sign-up (`?act=do`, username 4–30
-  alphanumerics, Gmail/Outlook/Yahoo only, password 8–50, Turnstile +
-  Google sign-in), sign-in (`mail` + `pass`), `/upload` redirects to
-  sign-in when logged out, member payouts are public (DANA/ShopeePay).
-  Sfile has run since Sep 2017 with ~1M files / 800k+ accounts.
-
-Bugs fixed from v1 (all caught by comparing the code against the live pages):
-
-- File detail parsed the wrong fields: uploader/date/downloads/description
-  never matched (Indonesian labels), and the Download button fell back to
-  the file page itself. All now parse from the real selectors.
-- `/api/user/<username>` always 404'd — now numeric-id based, with
-  `/files` listing.
-- No pagination anywhere — now `?page=N` + totals on every listing.
-- Hash-check duplicate detection only handled the 409 shape — the provider
-  also returns 2xx `{status:"success", duplicate:true, file_name:"… (2).txt"}`
-  (with **no** file_short). Both shapes now map to `duplicate: true`.
-- Guest limit was 100 MB — now 250 MB from the provider config, with the
-  allowed-extension and banned-word checks the live client enforces.
-- Chunk failures killed the upload — now retried up to 3 times.
-- MD5 loaded the whole file into memory — now streamed incrementally.
-- The provider error path silently returned fake demo files — demo data
-  is now only served with `SFILE_DEMO=1` explicitly set.
-- The home hero and the dashboard showed invented numbers — both now
-  show live data only. No `render.yaml` existed — added.
-
-Known limits: direct file bytes cannot be streamed server-side (ad-gated,
-see above); login-only areas (account uploads, earnings, member pages)
-are not proxied; provider page structure can change and the adapter in
-`src/lib/sfile-client.ts` is the one place that needs updating when it does.
+- Confirm UploadKon live upload and the Catbox API route from Render/normal egress, then flip their verification flags.
+- More guest mirrors only where the protocol is verifiable and the provider allows guest upload without a key.
+- Keep the adapter layer isolated so provider changes stay one-file fixes.
 
 ---
 
-# License
+## Contributing
+
+Small, focused PRs: keep the UI as-is unless the change is asked for, keep every provider claim verifiable against the live site, and never present an unverified upload as tested. Run `npm run typecheck` and `npm run build` before opening a PR.
+
+---
+
+## License
 
 See [`LICENSE`](./LICENSE).
 
