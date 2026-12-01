@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "sileo/styles.css";
+import { Toaster } from "sileo";
 
 export const metadata: Metadata = {
   title: "SFileX — Share, discover and manage files",
@@ -10,5 +12,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body>{children}</body></html>;
+  return <html lang="en"><body>{children}<Toaster position="top-right" theme="system" /></body></html>;
 }

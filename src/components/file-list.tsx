@@ -2,11 +2,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, RefreshCw, Search } from "lucide-react";
+import { sileo } from "sileo";
 import type { ApiEnvelope, FileItem } from "@/src/types";
 import { FileCard } from "@/src/components/file-card";
+import { DiscoveryTabs } from "@/src/components/discovery-tabs";
 
-export function FileList({ endpoint, title, eyebrow, query, empty = "No files found." }: {
+export function FileList({ endpoint, title, eyebrow, query, empty = "No files found.", tabs, activeTab }: {
   endpoint: string; title: string; eyebrow: string; query?: string; empty?: string;
+  tabs?: { label: string; value: string }[]; activeTab?: string;
 }) {
   const [files, setFiles] = useState<FileItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -27,7 +30,7 @@ export function FileList({ endpoint, title, eyebrow, query, empty = "No files fo
       setPage(data.page || p);
       setTotalPages(Math.max(1, data.totalPages || 1));
       setTotal(data.total);
-    } catch (e) { setError(e instanceof Error ? e.message : "Provider unavailable"); }
+    } catch (e) { const errMsg = e instanceof Error ? e.message : "Provider unavailable"; setError(errMsg); sileo.error({ title: "Could not load files", description: errMsg }); }
     finally { setLoading(false); }
   }
   useEffect(() => { setPage(1); void load(1); }, [endpoint]);
@@ -45,6 +48,7 @@ export function FileList({ endpoint, title, eyebrow, query, empty = "No files fo
           <div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>Browse public file metadata through the SFileX provider adapter.</p></div>
           <button className="button ghost" onClick={() => void load()} disabled={loading}><RefreshCw size={15} className={loading ? "spin" : ""}/> Refresh</button>
         </div>
+        {activeTab && <DiscoveryTabs tabs={tabs} activeTab={activeTab} defaultValue={query} />}
         <div className="list-toolbar">
           <div className="toolbar-search"><Search size={15}/><input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter loaded results…" /></div>
           {query && <div className="query-pill">Query · {query}</div>}

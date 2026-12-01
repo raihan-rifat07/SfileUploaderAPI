@@ -5,6 +5,7 @@ import { ArrowRight, BarChart3, CheckCircle2, FileArchive, FileImage, FileSearch
 import { useEffect, useState } from "react";
 import { SiteShell } from "@/src/components/site-shell";
 import { UploadPanel } from "@/src/components/upload-panel";
+import { DiscoveryTabs } from "@/src/components/discovery-tabs";
 import { FileCard } from "@/src/components/file-card";
 import type { ApiEnvelope, FileItem } from "@/src/types";
 
@@ -78,7 +79,7 @@ export default function Home() {
     <section className="section alt">
       <div className="container">
         <div className="section-head split"><div><div className="eyebrow">Quick search</div><h2>Find a file fast.</h2><p>Type a filename, archive name or app name and jump into the public discovery flow.</p></div><Link href="/docs" className="button ghost">Read API docs <ArrowRight size={15}/></Link></div>
-        <form className="upload-fields" onSubmit={(e) => { e.preventDefault(); if (query.trim()) window.location.href = `/search?q=${encodeURIComponent(query.trim())}`; }}><label><span>Search query</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="e.g. android, config, backup.zip"/></label><button className="button primary"><Search size={16}/> Search Sfile</button></form>
+        <DiscoveryTabs activeTab="search" value={query} onValueChange={setQuery} />
       </div>
     </section>
   </SiteShell>;

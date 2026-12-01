@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { CheckCircle2, Copy, FileUp, LoaderCircle, ShieldCheck, Sparkles, UploadCloud, X } from "lucide-react";
+import { sileo } from "sileo";
 import { md5File } from "@/src/lib/md5";
 import { validateUpload } from "@/src/lib/upload-config";
 import { buildIdentifier } from "@/src/lib/upload-config";
@@ -29,16 +30,16 @@ export function UploadPanel() {
   function choose(next: File | null) {
     if (!next) return;
     setUrl(""); setMessage("");
-    if (next.size > MAX) { setStage("error"); setMessage("This guest-upload profile is capped at 250 MB."); return; }
+    if (next.size > MAX) { setStage("error"); setMessage("This guest-upload profile is capped at 250 MB."); sileo.error({ title: "File too large", description: "This guest-upload profile is capped at 250 MB." }); return; }
     const blocked = validateUpload(next.name, "");
-    if (blocked) { setStage("error"); setMessage(blocked); return; }
+    if (blocked) { setStage("error"); setMessage(blocked); sileo.error({ title: "File blocked", description: blocked }); return; }
     setFile(next); setStage("idle"); setProgress(0);
   }
 
   async function startUpload() {
     if (!file || busy) return;
     const blocked = validateUpload(file.name, description);
-    if (blocked) { setStage("error"); setMessage(blocked); return; }
+    if (blocked) { setStage("error"); setMessage(blocked); sileo.error({ title: "File blocked", description: blocked }); return; }
     setStage("hashing"); setProgress(0); setMessage(""); setUrl("");
     try {
       const hash = await md5File(file, (p) => setProgress(Math.round(p * 18)));
@@ -48,7 +49,9 @@ export function UploadPanel() {
       if (checkData.blocked) throw new Error(checkData.error || "This file cannot be uploaded.");
       if (!checkData.ok && !checkData.skipped) throw new Error(checkData.error || "Duplicate check failed");
       if (checkData.duplicate && checkData.shareUrl) {
-        setUrl(checkData.shareUrl); setProgress(100); setStage("done"); setMessage("This file already exists upstream. Reusing the existing share link."); return;
+        setUrl(checkData.shareUrl); setProgress(100); setStage("done"); setMessage("This file already exists upstream. Reusing the existing share link.");
+        sileo.info({ title: "Already on Sfile", description: "This file already exists upstream — reusing the existing share link." });
+        return;
       }
       // The provider may normalize the filename (hash-check response).
       const uploadName = typeof checkData.normalizedName === "string" && checkData.normalizedName ? checkData.normalizedName : file.name;
@@ -89,15 +92,24 @@ export function UploadPanel() {
         setProgress(20 + Math.round((i / total) * 80));
       }
       setUrl(finalUrl); setStage("done"); setMessage(finalUrl ? "File is ready to share." : "Upload finished, but the provider did not return a public URL.");
+      if (finalUrl) sileo.success({ title: "Upload complete", description: "Your file is ready to share.", button: { title: "Copy link", onClick: () => void copy() } });
+      else sileo.warning({ title: "Upload finished", description: "The provider did not return a public URL." });
     } catch (e) {
-      setStage("error"); setMessage(e instanceof Error ? e.message : "Upload failed");
+      const errMsg = e instanceof Error ? e.message : "Upload failed";
+      setStage("error"); setMessage(errMsg);
+      sileo.error({ title: "Upload failed", description: errMsg });
     }
   }
 
   async function copy() {
     if (!url) return;
-    await navigator.clipboard.writeText(url);
-    setMessage("Share link copied.");
+    try {
+      await navigator.clipboard.writeText(url);
+      setMessage("Share link copied.");
+      sileo.success({ title: "Share link copied", description: url });
+    } catch {
+      sileo.error({ title: "Copy failed", description: "Your browser blocked clipboard access — copy the link from the box below." });
+    }
   }
 
   return (
