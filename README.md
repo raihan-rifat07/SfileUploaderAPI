@@ -929,7 +929,6 @@ These references are included for provider context and integration awareness.
 
 v2.0.0 was rebuilt against the live sfile.co pages (logged-out probe,
 HTML + the home page's own upload JS), keeping the v1 UI unchanged.
-Full notes: [`sfile-reverse-engineering.md`](./sfile-reverse-engineering.md).
 
 What the live site actually does:
 
