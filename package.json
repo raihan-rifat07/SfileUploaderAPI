@@ -2,7 +2,7 @@
   "name": "sfilex-suite",
   "version": "3.0.1",
   "private": true,
-  "description": "SFileX — an independent TypeScript web client and Sfile provider adapter for file sharing, discovery and resumable uploads.",
+  "description": "SFileX — multiprovider TypeScript file sharing suite: Sfile (search/browse/resumable upload) + UploadKon, tmpfiles and Catbox guest upload mirrors.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
