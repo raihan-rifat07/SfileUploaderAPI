@@ -567,8 +567,8 @@ npm run build
 Small, focused PRs: keep the UI as-is unless the change is asked for, keep every provider claim verifiable against the live site, and never present an unverified upload as tested. Run `npm run typecheck` and `npm run build` before opening a PR.
 
 ## License
-
-See [`LICENSE`](./LICENSE).
+Copyright (C) 2026 Raihan A. (raihan-rifat07).
+Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). See LICENSE for the full text.
 
 ---
 
