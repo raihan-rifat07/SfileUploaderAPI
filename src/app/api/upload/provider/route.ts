@@ -19,8 +19,19 @@ const MAX_BY_PROVIDER: Record<string, number> = {
 };
 
 export async function POST(req: NextRequest) {
+  // Largest guest cap is 200 MB (Catbox); reject bigger bodies before
+  // formData() buffers the whole upload into memory.
+  const contentLength = Number(req.headers.get("content-length") || 0);
+  if (contentLength > 200 * 1024 * 1024 + 1024 * 1024) {
+    return NextResponse.json({ ok: false, error: "File exceeds the largest guest limit of 200 MB." }, { status: 413 });
+  }
+  let form: FormData;
   try {
-    const form = await req.formData();
+    form = await req.formData();
+  } catch {
+    return NextResponse.json({ ok: false, error: "Malformed multipart body" }, { status: 400 });
+  }
+  try {
     const providerId = String(form.get("provider") || "");
     const file = form.get("file");
     if (!providerId) return NextResponse.json({ ok: false, error: "provider is required (uploadkon | tmpfiles | catbox)" }, { status: 400 });

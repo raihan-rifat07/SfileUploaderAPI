@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { trending } from "@/src/lib/api";
+import { trending, envelopeStatus, parsePage } from "@/src/lib/api";
 export const runtime = "nodejs";
 export async function GET(req: NextRequest) {
-  const page = Math.max(1, Number(req.nextUrl.searchParams.get("page") || 1) || 1);
-  return NextResponse.json(await trending(page));
+  const r = await trending(parsePage(req.nextUrl.searchParams.get("page")));
+  return NextResponse.json(r, { status: envelopeStatus(r) });
 }

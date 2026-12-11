@@ -12,10 +12,15 @@ export const maxDuration = 120;
 // to the provider download page to finish in their browser.
 export async function GET(_req: Request, { params }: { params: Promise<{ short: string }> }) {
   const { short } = await params;
+  if (!/^[A-Za-z0-9_-]{7,40}$/.test(short)) {
+    return NextResponse.json({ ok: false, source: "sfile", error: "Invalid file link" }, { status: 400 });
+  }
   try {
     const flow = await getDownloadFlow(short);
     return NextResponse.json({ ok: true, source: "sfile", data: flow }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    return NextResponse.json({ ok: false, source: "sfile", error: error instanceof Error ? error.message : "Download flow failed" }, { status: 502 });
+    const message = error instanceof Error ? error.message : "Download flow failed";
+    const status = /not found/i.test(message) ? 404 : 502;
+    return NextResponse.json({ ok: false, source: "sfile", error: message }, { status });
   }
 }

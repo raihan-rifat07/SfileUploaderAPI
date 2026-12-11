@@ -10,8 +10,18 @@ const MAX_BYTES = Number(process.env.SFILE_MAX_BYTES || 262144000);
 const CHUNK_SIZE = Number(process.env.SFILE_CHUNK_SIZE || 1048576);
 
 export async function POST(req: NextRequest) {
+  // Reject oversize bodies before formData() buffers them into memory.
+  const contentLength = Number(req.headers.get("content-length") || 0);
+  if (contentLength > CHUNK_SIZE + 1024 * 1024) {
+    return NextResponse.json({ ok: false, error: "Chunk too large" }, { status: 413 });
+  }
+  let form: FormData;
   try {
-    const form = await req.formData();
+    form = await req.formData();
+  } catch {
+    return NextResponse.json({ ok: false, error: "Malformed multipart body" }, { status: 400 });
+  }
+  try {
     const chunk = form.get("file");
     const filename = String(form.get("filename") || "");
     const fileHash = String(form.get("fileHash") || "");
@@ -23,6 +33,16 @@ export async function POST(req: NextRequest) {
     const checkOnly = String(form.get("checkOnly") || "0") === "1";
 
     if (!filename || !fileSize || !chunkNumber || !totalChunks || !identifier) {
+      return NextResponse.json({ ok: false, error: "Invalid upload chunk metadata" }, { status: 400 });
+    }
+    // Negative/fractional metadata used to pass straight through to the
+    // provider (chunkNumber=-1 answered 200 {exists:false}).
+    if (!Number.isInteger(fileSize) || fileSize < 1 ||
+        !Number.isInteger(chunkNumber) || chunkNumber < 1 ||
+        !Number.isInteger(totalChunks) || totalChunks < 1 ||
+        chunkNumber > totalChunks ||
+        totalChunks !== Math.ceil(fileSize / CHUNK_SIZE) ||
+        filename.length > 255 || identifier.length > 300 || description.length > 2000) {
       return NextResponse.json({ ok: false, error: "Invalid upload chunk metadata" }, { status: 400 });
     }
     if (fileSize > MAX_BYTES) return NextResponse.json({ ok: false, error: `File exceeds ${Math.round(MAX_BYTES / 1024 / 1024)}MB guest limit.` }, { status: 413 });

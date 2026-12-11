@@ -11,9 +11,21 @@ export const runtime = "nodejs";
 //   409 {reason:"duplicate_hash", file_short} -> duplicate, reuse link
 //   network error                            -> fail-open, proceed
 export async function POST(req: NextRequest) {
+  let parsed: { hash?: unknown; filename?: unknown };
   try {
-    const { hash, filename } = await req.json();
+    parsed = await req.json();
+  } catch {
+    return NextResponse.json({ ok: false, error: "Malformed JSON body" }, { status: 400 });
+  }
+  try {
+    const { hash, filename } = parsed || {};
     if (!hash || !filename) return NextResponse.json({ ok: false, error: "hash and filename are required" }, { status: 400 });
+    if (typeof hash !== "string" || !/^[a-f0-9]{32}$/i.test(hash)) {
+      return NextResponse.json({ ok: false, error: "hash must be a 32-character MD5 hex digest" }, { status: 400 });
+    }
+    if (typeof filename !== "string" || filename.length > 255) {
+      return NextResponse.json({ ok: false, error: "filename must be a string up to 255 characters" }, { status: 400 });
+    }
     const validationError = validateUpload(String(filename), "");
     if (validationError) return NextResponse.json({ ok: false, error: validationError }, { status: 400 });
     const result = await sfileCheckHash(String(hash), String(filename));

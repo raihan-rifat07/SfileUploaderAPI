@@ -13,6 +13,24 @@ function ok<T>(data: T, extra?: Partial<ApiEnvelope<T>>): ApiEnvelope<T> {
 }
 function fail<T = never>(error: string): ApiEnvelope<T> { return { ok: false, source: "sfile", error }; }
 
+// Routes used to return every envelope with HTTP 200 — a missing file and
+// a dead provider both looked like success to HTTP clients. Map the
+// envelope to a real status without changing its shape.
+export function envelopeStatus(r: { ok: boolean; error?: string }): number {
+  if (r.ok) return 200;
+  const e = r.error || "";
+  if (/not found/i.test(e)) return 404;
+  if (/invalid|numeric id|unknown category/i.test(e)) return 400;
+  return 502;
+}
+
+// page=1e999 (Infinity) and page=2.5 were forwarded to the provider as-is.
+export function parsePage(raw: string | null): number {
+  const n = Number(raw || 1);
+  if (!Number.isFinite(n) || n < 1) return 1;
+  return Math.min(100000, Math.floor(n));
+}
+
 function demoListing(): ListingResult {
   return { files: demoFiles, page: 1, totalPages: 1, total: demoFiles.length };
 }
@@ -44,7 +62,11 @@ export async function search(query: string, page = 1): Promise<ApiEnvelope<FileI
   } catch (e) { return fail(e instanceof Error ? e.message : "Provider request failed"); }
 }
 
+const CATEGORY_SLUGS = ["apk", "config", "document", "image", "other"];
 export async function category(slug: string, page = 1): Promise<ApiEnvelope<FileItem[]>> {
+  if (!CATEGORY_SLUGS.includes(slug.toLowerCase())) {
+    return fail(`Unknown category: ${slug}. Valid: ${CATEGORY_SLUGS.join(", ")}`);
+  }
   if (DEMO) {
     const f = demoFiles.filter((x) => String(x.category).toLowerCase() === slug.toLowerCase());
     return ok(f, { page: 1, totalPages: 1, total: f.length });

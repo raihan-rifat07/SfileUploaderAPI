@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { file } from "@/src/lib/api";
+import { file, envelopeStatus } from "@/src/lib/api";
 export const runtime = "nodejs";
 export async function GET(_req: Request, { params }: { params: Promise<{ short: string }> }) {
   const { short } = await params;
-  return NextResponse.json(await file(short));
+  const r = await file(short); return NextResponse.json(r, { status: envelopeStatus(r) });
 }
